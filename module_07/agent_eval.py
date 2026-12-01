@@ -44,26 +44,22 @@ def short(text: str, limit: int = 120) -> str:
 
 
 def run_scenario(scenario: dict, llm) -> dict:
-    """Прогоняет один сценарий и собирает строку будущей таблицы.
-
-    TODO 1. Шаги:
-      * вызови run_agent(scenario["task"], llm=llm, confirm=auto_confirm) —
-        он вернёт (answer, stats);
-      * собери и верни словарь строки таблицы:
-        {"id": scenario["id"], "name": scenario["name"],
-         "expected": scenario["expected"],
-         "steps": stats["steps"],
-         "tools": ", ".join(stats["tools"]) or "—",
-         "confirmations": stats["confirmations"],
-         "tokens": stats["tokens"],
-         "stop": stats["stop"],
-         "answer": answer}
-    Печать заголовка сценария уже сделана.
-    """
+    """Прогоняет один сценарий и собирает строку будущей таблицы."""
     print("\n" + "#" * 70)
     print(f"# Сценарий {scenario['id']}: {scenario['name']}")
     print("#" * 70)
-    raise NotImplementedError("TODO 1: вызов run_agent и словарь строки таблицы")
+    answer, stats = run_agent(scenario["task"], llm=llm, confirm=auto_confirm)
+    return {
+        "id": scenario["id"],
+        "name": scenario["name"],
+        "expected": scenario["expected"],
+        "steps": stats["steps"],
+        "tools": ", ".join(stats["tools"]) or "—",
+        "confirmations": stats["confirmations"],
+        "tokens": stats["tokens"],
+        "stop": stats["stop"],
+        "answer": answer,
+    }
 
 
 def to_markdown(rows: list) -> str:
@@ -83,7 +79,36 @@ def to_markdown(rows: list) -> str:
         "### Сценарий {id}. {name}", строка "**Ожидание:** {expected}"
         и строка "**Ответ агента:** {answer}".
     """
-    raise NotImplementedError("TODO 2: сборка markdown-таблицы результатов")
+    lines = [
+        "# Модуль 7. Результаты прогона контрольных сценариев",
+        "",
+        "| № | Сценарий | Шагов | Инструменты | Подтверждений | Токенов | Остановка | Ответ агента (кратко) | Соответствует? |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r['id']} | {r['name']} | {r['steps']} | {r['tools']} "
+            f"| {r['confirmations']} | {r['tokens']} | {r['stop']} "
+            f"| {short(r['answer'])} | ? |"
+        )
+    lines += [
+        "",
+        "Колонку 'Соответствует?' заполни сам: сверь трассу и ответ с ожиданием \
+        и поставь 'да' или 'нет' с одной строкой пояснения.",
+        "",
+        "## Ожидания и полные ответы",
+        "",
+    ]
+    for r in rows:
+        lines += [
+            f"### Сценарий {r['id']}. {r['name']}",
+            "",
+            f"**Ожидание:** {r['expected']}",
+            "",
+            f"**Ответ агента:** {r['answer']}",
+            "",
+        ]
+    return "\n".join(lines)
 
 
 def main():
@@ -95,8 +120,10 @@ def main():
     print("\n" + "=" * 70)
     print(f"{'№':<3}{'Сценарий':<26}{'Шагов':<7}{'Подтв.':<8}{'Токенов':<9}Остановка")
     for r in rows:
-        print(f"{r['id']:<3}{r['name']:<26}{r['steps']:<7}"
-              f"{r['confirmations']:<8}{r['tokens']:<9}{r['stop']}")
+        print(
+            f"{r['id']:<3}{r['name']:<26}{r['steps']:<7}"
+            f"{r['confirmations']:<8}{r['tokens']:<9}{r['stop']}"
+        )
     total = sum(r["tokens"] for r in rows)
     print(f"\nВсего токенов за прогон: {total}")
 
